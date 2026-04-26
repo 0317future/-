@@ -1,0 +1,974 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>건생포인트 시뮬레이터</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0d1f3c;
+  --navy-mid:#1a3258;
+  --accent:#1e90d4;
+  --accent-light:#e8f4fd;
+  --yellow:#f0b429;
+  --yellow-bg:#fffbeb;
+  --yellow-border:#fcd34d;
+  --red:#dc2626;
+  --red-bg:#fef2f2;
+  --green:#059669;
+  --green-bg:#ecfdf5;
+  --gray:#64748b;
+  --gray-light:#f8f7f5;
+  --border:#e2e0da;
+  --white:#fff;
+  --body-bg:#f0ede6;
+  --mono:'JetBrains Mono',monospace;
+  --text-base:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Noto Sans KR',sans-serif;
+  background:var(--body-bg);
+  color:var(--navy);
+  font-size:var(--text-base);
+  line-height:1.6;
+}
+
+/* ── 헤더 ── */
+.app-header{
+  background:var(--navy);
+  color:#fff;
+  padding:16px 32px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:sticky;top:0;z-index:300;
+  border-bottom:3px solid var(--yellow);
+}
+.app-title{font-size:20px;font-weight:900;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+.app-title .logo-dot{width:10px;height:10px;background:var(--yellow);border-radius:50%}
+.app-title b{color:var(--yellow)}
+.app-badge{
+  background:var(--yellow);color:var(--navy);
+  font-size:12px;font-weight:700;
+  padding:5px 14px;border-radius:20px;letter-spacing:.3px
+}
+
+/* ── 레이아웃 ── */
+.wrap{max-width:1440px;margin:0 auto;padding:24px 20px}
+.layout{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+
+/* ── 패널 ── */
+.panel{
+  background:var(--white);
+  border-radius:14px;
+  border:1.5px solid var(--border);
+  overflow:hidden;
+  margin-bottom:16px;
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+}
+.panel:last-child{margin-bottom:0}
+.ph{
+  background:var(--navy);color:#fff;
+  padding:13px 20px;
+  font-size:13px;font-weight:700;
+  display:flex;align-items:center;gap:8px;
+  letter-spacing:.3px;
+}
+.ph .dot{width:7px;height:7px;background:var(--yellow);border-radius:50%;flex-shrink:0}
+.pb{padding:20px}
+
+/* ── 폼 ── */
+.fg{margin-bottom:14px}.fg:last-child{margin-bottom:0}
+.fg label{
+  display:block;font-size:11px;font-weight:700;
+  color:var(--gray);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px
+}
+.fg input,.fg select{
+  width:100%;padding:11px 14px;
+  border:1.5px solid var(--border);border-radius:9px;
+  font-family:'Noto Sans KR',sans-serif;font-size:15px;
+  color:var(--navy);background:var(--gray-light);outline:none;
+  transition:border-color .15s,background .15s;
+}
+.fg input:focus,.fg select:focus{border-color:var(--accent);background:#fff}
+.hr{height:1px;background:var(--border);margin:16px 0}
+
+/* ── 포인트 룰 테이블 ── */
+.rule-table{width:100%;border-collapse:collapse}
+.rule-table th{
+  background:#f5f4f1;padding:9px 14px;
+  font-size:11px;font-weight:700;color:var(--gray);
+  text-transform:uppercase;letter-spacing:.5px;
+  border-bottom:1.5px solid var(--border);text-align:left;
+}
+.rule-table td{padding:11px 14px;border-bottom:1px solid #f0ede6;font-size:15px;vertical-align:middle}
+.rule-table tr:last-child td{border-bottom:none}
+.cpill{
+  display:inline-block;
+  background:var(--navy);color:var(--yellow);
+  padding:3px 10px;border-radius:5px;
+  font-family:var(--mono);font-size:13px;font-weight:500
+}
+.rule-pt{font-family:var(--mono);font-weight:700;color:var(--green);font-size:16px}
+.rule-max{font-size:12px;color:var(--gray);margin-top:2px}
+.max-badge{
+  margin-top:14px;
+  background:var(--green-bg);border:1.5px solid #6ee7b7;
+  border-radius:10px;padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.max-badge .lbl{font-size:13px;font-weight:700;color:var(--green)}
+.max-badge .val{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--green)}
+
+/* ── 회차 입력 블록 ── */
+.sess-block{border:1.5px solid var(--border);border-radius:11px;overflow:hidden;margin-bottom:10px}
+.sess-block:last-child{margin-bottom:0}
+.sess-head{
+  background:var(--navy-mid);color:#fff;
+  padding:11px 16px;
+  display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center
+}
+.sess-num{font-size:19px;font-weight:900;color:var(--yellow);font-family:var(--mono);white-space:nowrap}
+.sess-code{font-size:13px;color:#94a3b8;font-family:var(--mono)}
+.sess-pt-badge{
+  background:#0f2f5c;border-radius:7px;
+  padding:4px 12px;font-size:13px;font-weight:700;
+  color:#86efac;font-family:var(--mono);white-space:nowrap
+}
+.sess-body{padding:13px 14px;background:#fafaf8}
+
+/* 코드 입력 */
+.code-input-wrap{margin-bottom:10px}
+.code-input-wrap label{
+  display:block;font-size:11px;font-weight:700;
+  color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px
+}
+.code-input-wrap input{
+  width:100%;padding:10px 13px;
+  border:1.5px solid var(--border);border-radius:8px;
+  font-family:var(--mono);font-size:15px;color:var(--navy);background:#fff;outline:none;
+  transition:border-color .15s;
+}
+.code-input-wrap input:focus{border-color:var(--yellow)}
+
+/* 금액 그리드 */
+.amt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.age-badge{
+  display:inline-block;font-size:12px;font-weight:700;
+  padding:3px 10px;border-radius:6px;margin-bottom:7px
+}
+.age-badge.over{background:#dbeafe;color:#1e40af}
+.age-badge.under{background:#fce7f3;color:#9d174d}
+.amt-field{margin-bottom:7px}
+.amt-field label{
+  display:block;font-size:10px;font-weight:700;
+  color:var(--gray);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px
+}
+.amt-field input{
+  width:100%;padding:9px 11px;
+  border:1.5px solid var(--border);border-radius:7px;
+  font-family:var(--mono);font-size:14px;
+  background:#fff;color:var(--navy);outline:none;text-align:right;
+  transition:border-color .15s;
+}
+.amt-field input:focus{border-color:var(--accent)}
+.amt-field input.fee-in{border-color:#93c5fd}
+.amt-field input.fee-in:focus{border-color:#2563eb}
+
+/* 자동계산 결과바 */
+.calc-bar{
+  margin-top:9px;padding:9px 12px;
+  background:var(--navy);border-radius:8px;
+  display:flex;align-items:stretch;flex-wrap:wrap;gap:1px
+}
+.calc-item{flex:1;padding:6px 10px;text-align:center;min-width:80px}
+.calc-item .cl{font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.calc-item .cv{font-family:var(--mono);font-size:13px;font-weight:700}
+.calc-item .cv.red{color:#fca5a5}
+.calc-item .cv.blu{color:#93c5fd}
+.calc-item .cv.grn{color:#86efac}
+.calc-divider{width:1px;background:#2d3748;flex-shrink:0}
+
+/* ── 리포트 ── */
+.rpt-header{
+  background:var(--navy);border-radius:14px;
+  padding:20px 28px;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 4px 16px rgba(13,31,60,.15);
+}
+.rpt-clinic{font-size:22px;font-weight:900;color:#fff;letter-spacing:-.3px}
+.rpt-clinic span{color:var(--yellow)}
+.rpt-meta{font-size:13px;color:#94a3b8;margin-top:4px}
+.rpt-badge{
+  background:var(--yellow);color:var(--navy);
+  font-size:14px;font-weight:700;padding:8px 20px;border-radius:20px
+}
+
+/* 65세 이상/미만 2컬럼 */
+.age-reports{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+
+.age-report{border-radius:14px;overflow:hidden;border:2px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.age-report-head{padding:16px 20px}
+.age-report.over .age-report-head{background:var(--navy)}
+.age-report.under .age-report-head{background:#0e7490}
+.age-report-head .title{
+  font-size:20px;font-weight:900;color:#fff;
+  display:flex;align-items:center;gap:8px
+}
+.age-report-head .subtitle{font-size:13px;color:rgba(255,255,255,.65);margin-top:4px}
+.age-warn{
+  background:var(--red);color:#fff;
+  font-size:11px;font-weight:700;
+  padding:3px 9px;border-radius:5px;margin-left:auto
+}
+
+/* 리포트 테이블 */
+.rpt-table-wrap{overflow-x:auto}
+.rpt-table{width:100%;border-collapse:collapse}
+.rpt-table thead tr{background:#f5f4f1}
+.rpt-table th{
+  padding:11px 14px;font-size:12px;font-weight:700;
+  color:var(--gray);text-transform:uppercase;letter-spacing:.3px;
+  border-bottom:2px solid var(--border);text-align:center;white-space:nowrap
+}
+.rpt-table th.left{text-align:left}
+.rpt-table td{
+  padding:13px 14px;border-bottom:1px solid #f0ede6;
+  text-align:center;font-size:15px;vertical-align:middle
+}
+.rpt-table td.left{text-align:left}
+.rpt-table tbody tr:last-child td{border-bottom:none}
+.rpt-table tbody tr:hover td{background:#fafaf7}
+
+/* 회차 셀 */
+.rpt-seq{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;
+  background:var(--navy);color:var(--yellow);
+  border-radius:50%;font-size:15px;font-weight:900;font-family:var(--mono)
+}
+/* 코드 셀 */
+.rpt-code{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--navy)}
+.code-chip{
+  display:inline-block;background:var(--navy);color:var(--yellow);
+  padding:4px 10px;border-radius:5px;font-size:15px;margin:2px
+}
+/* 금액 셀 */
+.rpt-total{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--navy)}
+.rpt-deduct{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--red)}
+.rpt-fee{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--navy)}
+
+.short-badge{
+  background:var(--red);color:#fff;
+  font-size:11px;font-weight:700;
+  padding:2px 8px;border-radius:4px;vertical-align:middle;margin-left:4px
+}
+/* 합계 행 */
+.rpt-table tfoot tr td{
+  padding:13px 14px;background:#eef2f7;
+  font-size:16px;font-weight:700;border-top:2px solid var(--border)
+}
+
+/* 포인트 바 */
+.pt-status{
+  padding:13px 18px;background:var(--green-bg);
+  border-top:1.5px solid #6ee7b7;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap
+}
+.pt-status.short{background:var(--red-bg);border-top-color:#fecaca}
+.pt-bar-wrap{flex:1;min-width:120px}
+.pt-bar-bg{height:9px;background:#d1fae5;border-radius:5px;overflow:hidden;margin-bottom:5px}
+.pt-bar-fill{height:100%;background:var(--green);border-radius:5px;transition:width .4s}
+.pt-status.short .pt-bar-bg{background:#fecaca}
+.pt-status.short .pt-bar-fill{background:var(--red)}
+.pt-bar-text{font-size:12px;color:var(--green);font-weight:600}
+.pt-status.short .pt-bar-text{color:var(--red)}
+.pt-earned{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--green);white-space:nowrap}
+.pt-status.short .pt-earned{color:var(--red)}
+.pt-remain-label{font-size:12px;color:var(--gray);white-space:nowrap}
+
+/* ── 스크립트 ── */
+.script-card{background:#f8f9fb;border:1.5px solid var(--border);border-radius:14px;padding:24px;margin-bottom:14px}
+.script-card:last-child{margin-bottom:0}
+.script-label{
+  color:var(--navy);font-size:13px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.6px;
+  margin-bottom:16px;display:flex;align-items:center;gap:10px
+}
+.script-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.bubble{
+  background:#fff;border-radius:12px;
+  border-left:4px solid var(--yellow);
+  border:1.5px solid var(--yellow-border);
+  border-left:4px solid var(--yellow);
+  padding:22px 24px;margin-bottom:14px;
+  box-shadow:0 2px 8px rgba(0,0,0,.05);
+}
+.bubble-text{color:var(--navy);font-size:18px;line-height:2.2;word-break:keep-all}
+.bubble-text b{color:var(--accent)}
+.bubble-text .hl{color:var(--red);font-weight:900;font-size:22px}
+.script-info{
+  background:#fff;border:1.5px solid var(--border);border-radius:10px;
+  padding:14px 18px;font-size:14px;color:var(--gray);line-height:2.0
+}
+.script-info b{color:var(--navy)}
+.script-info .grn{color:var(--green);font-weight:700}
+.script-info .red{color:var(--red);font-weight:700}
+
+/* ── 버튼 ── */
+.btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn{
+  padding:13px 24px;border-radius:9px;
+  font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:700;
+  cursor:pointer;border:none;transition:all .15s
+}
+.btn-navy{background:var(--navy);color:var(--yellow);flex:1}
+.btn-navy:hover{background:var(--navy-mid)}
+.btn-ghost{background:var(--gray-light);color:var(--navy);border:1.5px solid var(--border)}
+.btn-ghost:hover{background:#e8e5dc}
+.btn-yellow{background:var(--yellow);color:var(--navy)}
+.btn-yellow:hover{background:#e0a820}
+
+/* ── 탭 ── */
+.tab-nav{display:flex;border-bottom:2px solid var(--border);padding:0 20px}
+.tab-btn{
+  padding:14px 18px;font-size:15px;font-weight:700;
+  cursor:pointer;color:var(--gray);
+  border:none;border-bottom:2px solid transparent;
+  margin-bottom:-2px;background:none;
+  font-family:'Noto Sans KR',sans-serif;transition:all .15s
+}
+.tab-btn.on{color:var(--navy);border-bottom-color:var(--accent)}
+.tab-pane{display:none;padding:22px}
+.tab-pane.on{display:block}
+
+/* 안내 박스 */
+.tip-box{
+  background:var(--yellow-bg);border:1.5px solid var(--yellow-border);
+  border-radius:9px;padding:11px 16px;
+  font-size:13px;color:#78350f;line-height:1.8;margin-bottom:14px
+}
+
+/* ══════════════════════════════════
+   인쇄 — A4, 잉크 절약, 스크립트 포함
+══════════════════════════════════ */
+@media print{
+  :root{
+    --navy:#1a1a2e;
+    --yellow:#b8860b;
+    --red:#c0392b;
+    --green:#15803d;
+    --gray:#555;
+    --border:#bbb;
+    --white:#fff;
+  }
+  @page{size:A4;margin:10mm 12mm}
+  body{background:#fff;font-size:11px;color:#111;line-height:1.45}
+
+  /* 숨길 요소 */
+  .app-header,.left-col,.btn-row,
+  .tab-nav,.tab-pane:not(.on),
+  .calc-bar,.sess-block{display:none!important}
+
+  .wrap{padding:0}
+  .layout{grid-template-columns:1fr!important;gap:0}
+  .report-area{padding:0}
+  .tab-pane.on{display:block!important;padding:0}
+
+  /* 리포트 헤더 */
+  .rpt-header{
+    border-radius:0;margin-bottom:8px;
+    background:#fff!important;
+    border:1.5px solid #1a1a2e;
+    box-shadow:none;padding:10px 16px;
+  }
+  .rpt-clinic{color:#1a1a2e!important;font-size:14px;font-weight:900}
+  .rpt-clinic span{color:#b8860b!important}
+  .rpt-meta{color:#555!important;font-size:10px}
+  .rpt-badge{background:#1a1a2e!important;color:#fff!important;font-size:10px;padding:4px 12px}
+
+  /* 나이별 카드 2컬럼 유지 */
+  .age-reports{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .age-report{break-inside:avoid;border:1.5px solid #bbb;box-shadow:none;border-radius:4px}
+  .age-report.over .age-report-head{background:#1a1a2e!important}
+  .age-report.under .age-report-head{background:#1a4060!important}
+  .age-report-head{padding:8px 12px}
+  .age-report-head .title{font-size:13px;font-weight:900}
+  .age-report-head .subtitle{font-size:10px}
+
+  /* 테이블 */
+  .rpt-table th{font-size:10px;padding:6px 8px;background:#f0f0f0!important;letter-spacing:0}
+  .rpt-table td{font-size:11px;padding:7px 8px}
+  .rpt-seq{width:22px;height:22px;font-size:11px;background:#1a1a2e!important;color:#b8860b!important}
+  .code-chip{background:#1a1a2e!important;color:#b8860b!important;font-size:10px;padding:2px 6px}
+  .rpt-code{font-size:12px}
+  .rpt-fee{font-size:13px;font-weight:900}
+  .rpt-deduct{font-size:12px}
+  .rpt-total{font-size:11px}
+  .rpt-table tfoot tr td{background:#efefef!important;font-size:11px;padding:7px 8px}
+
+  /* 포인트 바 */
+  .pt-status{background:#f5f5f5!important;border-top:1px solid #bbb!important;padding:6px 12px}
+  .pt-earned{font-size:11px;color:#15803d!important}
+  .pt-bar-bg{background:#ddd!important;height:6px}
+  .pt-bar-fill{background:#15803d!important}
+  .pt-bar-text{color:#15803d!important;font-size:10px}
+  .pt-remain-label{font-size:10px}
+
+  /* 스크립트 카드 — 인쇄 포함 */
+  .panel{border-radius:0;box-shadow:none;border:1px solid #bbb;margin-bottom:6px}
+  .tab-pane.on{padding:10px 12px!important}
+  .script-card{
+    background:#fff!important;
+    border:1.5px solid #bbb!important;
+    border-radius:4px!important;
+    padding:10px 14px!important;
+    margin-bottom:0!important;
+  }
+  .script-label{color:#333!important;font-size:10px;margin-bottom:8px}
+  .script-label::after{background:#bbb}
+  .bubble{
+    background:#fffbeb!important;
+    border:1px solid #d4a900!important;
+    border-left:3px solid #b8860b!important;
+    padding:10px 14px!important;
+    margin-bottom:8px!important;
+    border-radius:4px!important;
+    box-shadow:none!important;
+  }
+  .bubble-text{color:#111!important;font-size:13px!important;line-height:1.9!important}
+  .bubble-text .hl{color:#c0392b!important;font-size:16px!important;font-weight:900!important}
+  .script-info{
+    background:#f8f8f8!important;
+    border:1px solid #bbb!important;
+    border-radius:4px!important;
+    padding:8px 12px!important;
+    font-size:10px!important;
+    line-height:1.8!important;
+    color:#333!important;
+  }
+  .script-info b{color:#111!important}
+  .script-info .grn{color:#15803d!important}
+  .script-info .red{color:#c0392b!important}
+
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="app-title">
+    <div class="logo-dot"></div>
+    건<b>生</b>포인트 <b>시뮬레이터</b>
+  </div>
+</div>
+
+<div class="wrap">
+<div class="layout">
+
+<!-- ════ 왼쪽 입력 ════ -->
+<div class="left-col">
+
+  <!-- 기본 설정 -->
+  <div class="panel">
+    <div class="ph"><div class="dot"></div> 기본 설정</div>
+    <div class="pb">
+      <div class="fg">
+        <label>의원명</label>
+        <input type="text" id="clinicName" placeholder="예) 웰체크내과" oninput="render()">
+      </div>
+      <div class="hr"></div>
+      <div class="fg">
+        <label>총 방문 횟수</label>
+        <select id="totalSessions" onchange="rebuildInputs()">
+          <option value="1">1회</option><option value="2">2회</option><option value="3">3회</option>
+          <option value="4">4회</option><option value="5" selected>5회</option><option value="6">6회</option>
+          <option value="7">7회</option><option value="8">8회</option><option value="9">9회</option><option value="10">10회</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 포인트 적립 기준 -->
+  <div class="panel">
+    <div class="ph"><div class="dot"></div> 포인트 적립 기준</div>
+    <div class="pb" style="padding:16px 18px">
+      <table class="rule-table">
+        <thead>
+          <tr>
+            <th>코드</th>
+            <th>적립</th>
+            <th>한도</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="cpill">AX001</span> <span style="font-size:11px;color:var(--gray)">=AX002</span></td>
+            <td><span class="rule-pt">10,000pt</span></td>
+            <td><div class="rule-max">1회</div></td>
+          </tr>
+          <tr>
+            <td><span class="cpill">AX004</span></td>
+            <td><span class="rule-pt">4,000pt</span></td>
+            <td><div class="rule-max">최대 5회</div></td>
+          </tr>
+          <tr>
+            <td><span class="cpill">AX003</span></td>
+            <td><span class="rule-pt">5,000pt</span></td>
+            <td><div class="rule-max">최대 2회</div></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="max-badge">
+        <span class="lbl">⭐ 최대 적립 가능</span>
+        <span class="val">40,000pt</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 회차별 입력 -->
+  <div class="panel">
+    <div class="ph"><div class="dot"></div> 회차별 적용 금액</div>
+    <div class="pb" style="padding:16px 14px">
+      <div class="tip-box">
+        💡 <b>1회차 최종진료비를 작성하면 전 회차 자동 적용</b>
+      </div>
+      <div id="sessionBlocks"></div>
+    </div>
+  </div>
+
+</div><!-- /left -->
+
+<!-- ════ 오른쪽 리포트 ════ -->
+<div class="report-area">
+
+  <div class="rpt-header">
+    <div>
+      <div class="rpt-clinic" id="rptClinic">진료비 및 본인부담금 <span>차트</span></div>
+      <div class="rpt-meta" id="rptMeta">방문 5회 기준</div>
+    </div>
+    <div class="rpt-badge" id="rptBadge">5회 플랜</div>
+  </div>
+
+  <div class="age-reports">
+    <!-- 65세 이상 -->
+    <div class="age-report over">
+      <div class="age-report-head">
+        <div class="title">
+          <span>65세 이상</span>
+          <span id="overWarn" style="display:none" class="age-warn">⚠ 포인트 부족</span>
+        </div>
+        <div class="subtitle" id="overSub"></div>
+      </div>
+      <div class="rpt-table-wrap">
+        <table class="rpt-table" id="overTable"></table>
+      </div>
+      <div id="overPtBar"></div>
+    </div>
+    <!-- 65세 미만 -->
+    <div class="age-report under">
+      <div class="age-report-head">
+        <div class="title">
+          <span>65세 미만</span>
+          <span id="underWarn" style="display:none" class="age-warn">⚠ 포인트 부족</span>
+        </div>
+        <div class="subtitle" id="underSub"></div>
+      </div>
+      <div class="rpt-table-wrap">
+        <table class="rpt-table" id="underTable"></table>
+      </div>
+      <div id="underPtBar"></div>
+    </div>
+  </div>
+
+  <!-- 스크립트 탭 -->
+  <div class="panel">
+    <div class="tab-nav">
+      <button class="tab-btn on" onclick="showTab('script',this)">💬 환자 설명 스크립트</button>
+    </div>
+    <div class="tab-pane on" id="tab-script">
+      <div id="scriptArea"></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-navy" onclick="window.print()">🖨 인쇄 / PDF 저장</button>
+    <button class="btn btn-ghost" onclick="copyScript()">📋 스크립트 복사</button>
+    <button class="btn btn-yellow" onclick="resetAll()">↺ 초기화</button>
+  </div>
+
+</div><!-- /right -->
+</div><!-- /layout -->
+</div><!-- /wrap -->
+
+<script>
+/* ── 포인트 룰 ── */
+const PT = {
+  ax001:{pt:10000, max:1, sharedKey:'ax001ax002'},
+  ax002:{pt:10000, max:1, sharedKey:'ax001ax002'},
+  ax003:{pt:5000,  max:2},
+  ax004:{pt:4000,  max:5},
+};
+const PT_MAX = 40000;
+
+function parseCodes(raw){
+  return raw.toLowerCase().replace(/\s/g,'').split('+').filter(Boolean);
+}
+
+function hasAx003(code){ return parseCodes(code).includes('ax003'); }
+
+function calcPtSessions(sessions){
+  const cnt={};
+  return sessions.map(s=>{
+    let p=0;
+    parseCodes(s.code).forEach(c=>{
+      const rule=PT[c]; if(!rule)return;
+      const key=rule.sharedKey||c;
+      const u=cnt[key]||0;
+      if(u<rule.max){p+=rule.pt;cnt[key]=u+1;}
+    });
+    return p;
+  });
+}
+
+function calcBreakdown(sessions){
+  const ptPerSess=calcPtSessions(sessions);
+  const earned=ptPerSess.reduce((a,p)=>a+p,0);
+  return{earned, remaining:Math.max(0,PT_MAX-earned)};
+}
+
+/* ── 기본 진료비 계산
+   AX003 단독 → 8200원
+   AX002 단독 → 5600원
+   AX001 단독 → 9800원
+   AX001+AX004 → 12900원
+   AX004 단독 → 5800원
+   +AX003 → +5600 (AX003 단독이 아닌 경우)
+── */
+function getDefaultAmt(codeStr){
+  const codes=parseCodes(codeStr);
+  const hasAx1=codes.includes('ax001');
+  const hasAx2=codes.includes('ax002');
+  const hasAx4=codes.includes('ax004');
+  const hasAx3=codes.includes('ax003');
+
+  // AX003 단독
+  if(hasAx3 && !hasAx1 && !hasAx2 && !hasAx4) return 8200;
+
+  // AX002 단독
+  if(hasAx2 && !hasAx1 && !hasAx4) return hasAx3 ? 5600+5600 : 5600;
+
+  const hasAx1or2 = hasAx1 || hasAx2;
+  let base=null;
+  if(hasAx1or2&&hasAx4) base=12900;
+  else if(hasAx1or2)    base=9800;
+  else if(hasAx4)       base=5800;
+  if(base===null) return null;
+  return hasAx3 ? base+5600 : base;
+}
+
+/* ── 기본값 ── */
+const DEF=[
+  {code:'AX001', to:9800,  fo:1500, tu:9800,  fu:2600},
+  {code:'AX004', to:5800,  fo:1500, tu:5800,  fu:2600},
+  {code:'AX004', to:5800,  fo:1500, tu:5800,  fu:2600},
+  {code:'AX004', to:5800,  fo:1500, tu:5800,  fu:2600},
+  {code:'AX004', to:5800,  fo:1500, tu:5800,  fu:2600},
+];
+
+const fmt = n => Math.max(0,n).toLocaleString('ko-KR')+'원';
+const fpt = n => Math.max(0,n).toLocaleString('ko-KR')+'pt';
+
+/* ── 회차 블록 빌드 ── */
+function rebuildInputs(){
+  const n=parseInt(document.getElementById('totalSessions').value);
+  const container=document.getElementById('sessionBlocks');
+  const old=[...container.querySelectorAll('.sess-block')].map(b=>({
+    code: b.querySelector('.ci')?.value||'',
+    to:   b.querySelector('.toi')?.value||'',
+    fo:   b.querySelector('.foi')?.value||'',
+    tu:   b.querySelector('.tui')?.value||'',
+    fu:   b.querySelector('.fui')?.value||'',
+  }));
+  container.innerHTML='';
+
+  for(let i=0;i<n;i++){
+    const d=(old[i]&&old[i].code)?old[i]:(DEF[i]||{code:'AX004',to:5800,fo:1500,tu:5800,fu:2600});
+    const block=document.createElement('div');
+    block.className='sess-block';
+
+    // 1회차: 진료비 변경 시 전체 동기
+    // 2회차: 최종진료비 변경 시 3회차부터 동기
+    const toi_handler = i===0 ? `oninput="onTotal1(this,'over');render()"` : `oninput="render()"`;
+    const foi_handler = i===0 ? `oninput="onFee1Over(this);render()"` : i===1 ? `oninput="onFee2Over(this);render()"` : `oninput="render()"`;
+    const tui_handler = i===0 ? `oninput="onTotal1(this,'under');render()"` : `oninput="render()"`;
+    const fui_handler = i===0 ? `oninput="onFee1Under(this);render()"` : i===1 ? `oninput="onFee2Under(this);render()"` : `oninput="render()"`;
+
+    block.innerHTML=`
+      <div class="sess-head">
+        <span class="sess-num">${i+1}회차</span>
+        <span class="sess-code" id="cdsp${i}">${(d.code||'').toUpperCase()}</span>
+        <span class="sess-pt-badge" id="spt${i}">—</span>
+      </div>
+      <div class="sess-body">
+        <div class="code-input-wrap">
+          <label>처방코드 (+ 로 구분)</label>
+          <input class="ci" type="text" value="${d.code}" placeholder="AX001+AX004" oninput="onCode(${i},this);render()">
+        </div>
+        <div class="amt-grid">
+          <div class="age-col">
+            <span class="age-badge over">65세 이상</span>
+            <div class="amt-field">
+              <label>진료비+본인부담금</label>
+              <input class="toi" type="number" value="${d.to||9800}" min="0" ${toi_handler}>
+            </div>
+            <div class="amt-field">
+              <label style="color:#3b82f6">최종진료비 ✏</label>
+              <input class="foi fee-in" type="number" value="${d.fo||1500}" min="0" ${foi_handler}>
+            </div>
+          </div>
+          <div class="age-col">
+            <span class="age-badge under">65세 미만</span>
+            <div class="amt-field">
+              <label>진료비+본인부담금</label>
+              <input class="tui" type="number" value="${d.tu||9800}" min="0" ${tui_handler}>
+            </div>
+            <div class="amt-field">
+              <label style="color:#3b82f6">최종진료비 ✏</label>
+              <input class="fui fee-in" type="number" value="${d.fu||2600}" min="0" ${fui_handler}>
+            </div>
+          </div>
+        </div>
+        <div class="calc-bar" id="calcBar${i}"></div>
+      </div>`;
+    container.appendChild(block);
+  }
+  render();
+}
+
+/* 1회차 진료비 → 전 회차 동기 */
+function onTotal1(el, type){
+  const cls = type==='over' ? '.toi' : '.tui';
+  document.querySelectorAll(cls).forEach((inp,i)=>{if(i>0)inp.value=el.value;});
+}
+/* 1회차 최종진료비 → 전 회차 동기 */
+function onFee1Over(el){
+  document.querySelectorAll('.foi').forEach((inp,i)=>{if(i>0)inp.value=el.value;});
+}
+function onFee1Under(el){
+  document.querySelectorAll('.fui').forEach((inp,i)=>{if(i>0)inp.value=el.value;});
+}
+/* 2회차 최종진료비 → 3회차부터 동기 */
+function onFee2Over(el){
+  document.querySelectorAll('.foi').forEach((inp,i)=>{if(i>1)inp.value=el.value;});
+}
+function onFee2Under(el){
+  document.querySelectorAll('.fui').forEach((inp,i)=>{if(i>1)inp.value=el.value;});
+}
+
+/* 코드 변경 시 기본 진료비 자동 반영 */
+function onCode(i,el){
+  const upper=el.value.toUpperCase();
+  const disp=document.getElementById('cdsp'+i);
+  if(disp) disp.textContent=upper||'—';
+  const block=document.querySelectorAll('.sess-block')[i];
+  if(!block) return;
+  const toi=block.querySelector('.toi');
+  const tui=block.querySelector('.tui');
+  const newAmt=getDefaultAmt(upper);
+  if(newAmt!==null){ toi.value=newAmt; tui.value=newAmt; }
+}
+
+function getSessions(){
+  return[...document.getElementById('sessionBlocks').querySelectorAll('.sess-block')].map(block=>({
+    code: block.querySelector('.ci')?.value||'',
+    to:   Math.max(0,parseInt(block.querySelector('.toi')?.value)||0),
+    fo:   Math.max(0,parseInt(block.querySelector('.foi')?.value)||0),
+    tu:   Math.max(0,parseInt(block.querySelector('.tui')?.value)||0),
+    fu:   Math.max(0,parseInt(block.querySelector('.fui')?.value)||0),
+  }));
+}
+
+/* ── 메인 렌더 ── */
+function render(){
+  const clinic=document.getElementById('clinicName').value||'의원';
+  const sessions=getSessions();
+  const n=sessions.length;
+  const ptPerSess=calcPtSessions(sessions.map(s=>({code:s.code})));
+  const bd=calcBreakdown(sessions.map(s=>({code:s.code})));
+
+  /* 왼쪽 인라인 업데이트 */
+  sessions.forEach((s,i)=>{
+    const dO=Math.max(0,s.to-s.fo);
+    const dU=Math.max(0,s.tu-s.fu);
+    const pt=ptPerSess[i];
+    const sptEl=document.getElementById('spt'+i);
+    if(sptEl) sptEl.textContent='+'+fpt(pt);
+    const cdEl=document.getElementById('cdsp'+i);
+    const ciEl=document.querySelectorAll('.sess-block')[i]?.querySelector('.ci');
+    if(cdEl&&ciEl) cdEl.textContent=ciEl.value.toUpperCase()||'—';
+    const cb=document.getElementById('calcBar'+i);
+    if(cb){
+      cb.innerHTML=`
+        <div class="calc-item"><div class="cl">65이상 차감비</div><div class="cv red">${fmt(dO)}</div></div>
+        <div class="calc-divider"></div>
+        <div class="calc-item"><div class="cl">65이상 최종</div><div class="cv blu">${fmt(s.fo)}</div></div>
+        <div class="calc-divider"></div>
+        <div class="calc-item"><div class="cl">65미만 차감비</div><div class="cv red">${fmt(dU)}</div></div>
+        <div class="calc-divider"></div>
+        <div class="calc-item"><div class="cl">65미만 최종</div><div class="cv blu">${fmt(s.fu)}</div></div>
+        <div class="calc-divider"></div>
+        <div class="calc-item"><div class="cl">포인트</div><div class="cv grn">${fpt(pt)}</div></div>`;
+    }
+  });
+
+  function agg(tk,fk){
+    let tot=0,ded=0,fee=0,pt=0;
+    let ptAccum=0;
+    const list=sessions.map((s,i)=>{
+      const t=s[tk],f=s[fk];
+      const d=Math.max(0,t-f);
+      const p=ptPerSess[i];
+      ptAccum+=p;
+      const shortAmt=Math.max(0,d-ptAccum);
+      ptAccum=Math.max(0,ptAccum-d);
+      tot+=t;ded+=d;fee+=f;pt+=p;
+      return{code:s.code,total:t,fee:f,deduct:d,pt:p,shortAmt};
+    });
+    const ptShort=ded>pt;
+    return{tot,ded,fee,pt,list,ptShort};
+  }
+  const O=agg('to','fo');
+  const U=agg('tu','fu');
+
+  /* 헤더 */
+  document.getElementById('rptClinic').innerHTML=clinic
+    ?`${clinic} <span>|</span> 건생포인트 차감 안내표`
+    :`건생포인트 차감 안내표`;
+  document.getElementById('rptMeta').textContent='방문 '+n+'회 기준';
+  document.getElementById('rptBadge').textContent=n+'회 플랜';
+  document.getElementById('overSub').textContent='차감 '+fmt(O.ded)+' | 실납부 '+fmt(O.fee);
+  document.getElementById('underSub').textContent='차감 '+fmt(U.ded)+' | 실납부 '+fmt(U.fee);
+  document.getElementById('overWarn').style.display=O.ptShort?'inline-block':'none';
+  document.getElementById('underWarn').style.display=U.ptShort?'inline-block':'none';
+
+  function mkTable(list){
+    const rows=list.map((s,i)=>{
+      const codes=parseCodes(s.code).map(c=>`<span class="code-chip">${c.toUpperCase()}</span>`).join('');
+      const ax3=hasAx003(s.code);
+      const isShort=s.shortAmt>0;
+      const rowStyle=isShort?'style="background:#fff0f0"':'';
+      return`<tr ${rowStyle}>
+        <td><span class="rpt-seq">${i+1}</span></td>
+        <td class="left">
+          <div class="rpt-code">${codes}${ax3?'<span style="font-size:11px;color:#0e7490;margin-left:4px">+5,600</span>':''}</div>
+          ${isShort?`<div style="margin-top:4px"><span class="short-badge">⚠ ${fmt(s.shortAmt)} 부족</span></div>`:''}
+        </td>
+        <td><span class="rpt-total">${fmt(s.total)}</span></td>
+        <td><span class="rpt-deduct">${fmt(s.deduct)}</span></td>
+        <td><span class="rpt-fee">${fmt(s.fee)}</span></td>
+      </tr>`;
+    }).join('');
+    const totRow=list.reduce((a,s)=>({total:a.total+s.total,deduct:a.deduct+s.deduct,fee:a.fee+s.fee}),{total:0,deduct:0,fee:0});
+    return`
+      <thead>
+        <tr>
+          <th style="width:52px">회차</th>
+          <th class="left">처방코드</th>
+          <th>진료비+본인부담금</th>
+          <th style="color:var(--red)">차감포인트 ★</th>
+          <th style="color:#1e40af">최종진료비</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2" style="text-align:left;color:var(--gray)">합계</td>
+          <td style="font-family:var(--mono)">${fmt(totRow.total)}</td>
+          <td style="font-family:var(--mono);color:var(--red)">${fmt(totRow.deduct)}</td>
+          <td style="font-family:var(--mono);color:#1e40af;font-size:16px;font-weight:700">${fmt(totRow.fee)}</td>
+        </tr>
+      </tfoot>`;
+  }
+  document.getElementById('overTable').innerHTML=mkTable(O.list);
+  document.getElementById('underTable').innerHTML=mkTable(U.list);
+
+  function mkPtBar(a){
+    const pct=PT_MAX>0?Math.min(100,Math.round(a.pt/PT_MAX*100)):0;
+    const rem=Math.max(0,PT_MAX-a.pt);
+    const cls=a.ptShort?'pt-status short':'pt-status';
+    return`<div class="${cls}">
+      <div class="pt-bar-wrap">
+        <div class="pt-bar-bg"><div class="pt-bar-fill" style="width:${pct}%"></div></div>
+        <div class="pt-bar-text">${a.ptShort?'⚠ 포인트 부족':'포인트 현황'}: ${fpt(a.pt)} / ${fpt(PT_MAX)}</div>
+      </div>
+      <div>
+        <div class="pt-earned">${fpt(a.pt)} 적립</div>
+        <div class="pt-remain-label">추가 가능: +${fpt(rem)}</div>
+      </div>
+    </div>`;
+  }
+  document.getElementById('overPtBar').innerHTML=mkPtBar(O);
+  document.getElementById('underPtBar').innerHTML=mkPtBar(U);
+
+  /* 스크립트 */
+  const feeO1=O.list[0]?.fee??1500;
+  const feeU1=U.list[0]?.fee??2600;
+  const sameFee=feeO1===feeU1;
+
+  document.getElementById('scriptArea').innerHTML=`
+  <div class="script-card">
+    <div class="script-label">💬 환자 결제 안내 스크립트</div>
+    <div class="bubble">
+      <div class="bubble-text">
+        환자분, 보건복지부 일차의료 만성질환 관리사업으로 적립된 건강생활실천지원금 포인트가 적용되어,<br>
+        오늘은 <span class="hl">${sameFee?fmt(feeO1):fmt(feeO1)+' (65세 이상) / '+fmt(feeU1)+' (65세 미만)'}</span>만 결제하시면 됩니다.
+      </div>
+    </div>
+    <div class="script-info">
+      <b>65세 이상</b> | 총 차감 <span class="red">${fmt(O.ded)}</span> | 총 실납부 <span class="red">${fmt(O.fee)}</span><br>
+      <b>65세 미만</b> | 총 차감 <span class="red">${fmt(U.ded)}</span> | 총 실납부 <span class="red">${fmt(U.fee)}</span><br>
+      <b>이번 플랜 포인트</b> | 적립 <span class="grn">${fpt(bd.earned)}</span> | 추가 가능 <span class="grn">${fpt(bd.remaining)}</span>
+      ${O.ptShort||U.ptShort?'<br><span style="color:var(--red);font-weight:700">⚠ 포인트 부족 — 추가 적립 필요</span>':''}
+    </div>
+  </div>`;
+}
+
+/* 클립보드 복사 */
+function copyScript(){
+  const el=document.getElementById('scriptArea');
+  const text=el?el.innerText:'';
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(text)
+      .then(()=>alert('스크립트가 복사되었습니다!'))
+      .catch(()=>fallbackCopy(text));
+  } else { fallbackCopy(text); }
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');alert('스크립트가 복사되었습니다!');}
+  catch(e){alert('복사에 실패했습니다. 직접 선택해주세요.');}
+  document.body.removeChild(ta);
+}
+function showTab(id,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+  const pane=document.getElementById('tab-'+id);
+  if(pane) pane.classList.add('on');
+}
+function resetAll(){
+  document.getElementById('clinicName').value='';
+  document.getElementById('totalSessions').value='5';
+  rebuildInputs();
+}
+document.addEventListener('DOMContentLoaded',rebuildInputs);
+</script>
+</body>
+</html>
